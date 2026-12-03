@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>クエスト評価ダンジョン - 班別相互評価アプリ</title>
+  <style>
+    :root {
+      --bg-dark: #0f111a;
+      --panel-bg: #1a1d2e;
+      --panel-border: #3a416f;
+      --accent-gold: #ffd700;
+      --accent-cyan: #00f0ff;
+      --accent-pink: #ff2a85;
+      --accent-green: #00e676;
+      --text-main: #f0f4f8;
+      --text-muted: #9aa5b1;
+      --star-inactive: #4a5568;
+      --star-active: #ffd700;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Hiragino Kaku Gothic ProN", "Meiryo", "Yu Gothic", sans-serif;
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(circle at 20% 20%, rgba(0, 240, 255, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 80% 80%, rgba(255, 42, 133, 0.08) 0%, transparent 40%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 20px 12px 48px;
+      line-height: 1.6;
+    }
+
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+      padding: 20px 16px;
+      background: linear-gradient(135deg, #1e2238 0%, #141726 100%);
+      border: 2px solid var(--accent-gold);
+      border-radius: 12px;
+      box-shadow: 0 0 20px rgba(255, 215, 0, 0.18);
+    }
+
+    header h1 {
+      font-size: 1.75rem;
+      color: var(--accent-gold);
+      text-shadow: 0 2px 10px rgba(255, 215, 0, 0.4);
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+
+    header p {
+      font-size: 0.95rem;
+      color: var(--accent-cyan);
+    }
+
+    .nav-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      flex: 1;
+      min-width: 140px;
+      padding: 12px 14px;
+      background: var(--panel-bg);
+      color: var(--text-main);
+      border: 2px solid var(--panel-border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      border-color: var(--accent-cyan);
+    }
+
+    .nav-btn.active {
+      background: var(--accent-gold);
+      color: #111;
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 12px rgba(255, 215, 0, 0.4);
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .card {
+      background: var(--panel-bg);
+      border: 2px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 22px;
+      margin-bottom: 20px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    }
+
+    .section-title {
+      font-size: 1.25rem;
+      color: var(--accent-cyan);
+      text-align: center;
+      margin-bottom: 18px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--panel-border);
+    }
+
+    .select-box-wrapper {
+      border: 2px dashed var(--accent-cyan);
+      border-radius: 10px;
+      padding: 16px;
+      background: rgba(0, 240, 255, 0.04);
+      margin-bottom: 18px;
+    }
+
+    .select-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 640px) {
+      .select-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .field-label {
+      font-size: 0.92rem;
+      font-weight: bold;
+      color: var(--text-main);
+    }
+
+    .two-step-row {
+      display: grid;
+      grid-template-columns: 125px 1fr;
+      gap: 8px;
+    }
+
+    select, input[type="text"], textarea {
+      width: 100%;
+      padding: 10px 12px;
+      background: #121524;
+      color: var(--text-main);
+      border: 1.5px solid var(--panel-border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    select:focus, input[type="text"]:focus, textarea:focus {
+      border-color: var(--accent-cyan);
+    }
+
+    select:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .target-banner {
+      background: linear-gradient(90deg, rgba(0, 240, 255, 0.12), rgba(255, 42, 133, 0.08));
+      border-left: 4px solid var(--accent-cyan);
+      border-radius: 8px;
+      padding: 14px 16px;
+      margin-bottom: 20px;
+    }
+
+    .target-banner .target-group-name {
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: var(--accent-cyan);
+      margin-bottom: 4px;
+    }
+
+    .target-banner .target-members {
+      font-size: 0.9rem;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .target-banner .target-theme {
+      font-size: 1rem;
+      font-weight: bold;
+      color: var(--accent-gold);
+    }
+
+    .criterion-card {
+      background: #141726;
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+
+    .criterion-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .criterion-title {
+      font-weight: bold;
+      color: var(--accent-gold);
+      font-size: 1rem;
+    }
+
+    .criterion-score-text {
+      font-weight: bold;
+      color: var(--accent-gold);
+      font-size: 0.95rem;
+    }
+
+    .stars-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .star-buttons {
+      display: flex;
+      gap: 6px;
+    }
+
+    .star-btn {
+      background: none;
+      border: none;
+      font-size: 2rem;
+      cursor: pointer;
+      color: var(--star-inactive);
+      transition: transform 0.15s, color 0.15s;
+      line-height: 1;
+      padding: 2px;
+    }
+
+    .star-btn:hover {
+      transform: scale(1.15);
+    }
+
+    .star-btn.active {
+      color: var(--star-active);
+      text-shadow: 0 0 10px rgba(255, 215, 0, 0.5);
+    }
+
+    .criterion-desc {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .total-box {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 215, 0, 0.08);
+      border: 2px solid var(--accent-gold);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 18px;
+    }
+
+    .total-label {
+      font-weight: bold;
+      color: var(--accent-gold);
+      font-size: 1rem;
+    }
+
+    .total-value {
+      font-size: 1.5rem;
+      font-weight: bold;
+      color: #fff;
+    }
+
+    .total-value span.star-icon {
+      color: var(--accent-gold);
+    }
+
+    .comment-group {
+      margin-bottom: 20px;
+    }
+
+    .comment-group label {
+      display: block;
+      font-weight: bold;
+      color: var(--accent-cyan);
+      margin-bottom: 8px;
+      font-size: 0.95rem;
+    }
+
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    .submit-btn {
+      width: 100%;
+      padding: 16px;
+      background: linear-gradient(90deg, #ff2a85, #ff5e62);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      font-size: 1.15rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 4px 18px rgba(255, 42, 133, 0.45);
+      transition: transform 0.15s, box-shadow 0.15s;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 24px rgba(255, 42, 133, 0.65);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+
+    .leaderboard-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .leaderboard-status {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .leaderboard-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .lb-card {
+      background: #141726;
+      border: 1.5px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+
+    .lb-card.rank-1 {
+      border-color: #ffd700;
+      box-shadow: 0 0 15px rgba(255, 215, 0, 0.2);
+    }
+
+    .lb-card.rank-2 {
+      border-color: #c0c0c0;
+    }
+
+    .lb-card.rank-3 {
+      border-color: #cd7f32;
+    }
+
+    .lb-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .lb-rank-title {
+      font-size: 1.1rem;
+      font-weight: bold;
+      color: var(--accent-gold);
+    }
+
+    .lb-stats {
+      font-size: 0.95rem;
+      font-weight: bold;
+      color: var(--accent-cyan);
+    }
+
+    .lb-members {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .lb-theme {
+      font-size: 0.95rem;
+      color: var(--text-main);
+      margin-bottom: 10px;
+    }
+
+    .progress-bar-bg {
+      width: 100%;
+      height: 12px;
+      background: #232842;
+      border-radius: 6px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-gold));
+      transition: width 0.4s ease;
+    }
+
+    .lb-comments {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 6px;
+      padding: 10px;
+      font-size: 0.85rem;
+    }
+
+    .lb-comment-item {
+      padding: 4px 0;
+      border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+    }
+
+    .lb-comment-item:last-child {
+      border-bottom: none;
+    }
+
+    .settings-group-card {
+      background: #141726;
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .settings-group-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-weight: bold;
+      color: var(--accent-gold);
+    }
+
+    .settings-members-list {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 16px;
+    }
+
+    .btn-secondary {
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1.5px solid var(--accent-cyan);
+      background: rgba(0, 240, 255, 0.1);
+      color: var(--accent-cyan);
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      padding: 10px 16px;
+      border-radius: 8px;
+      border: 1.5px solid var(--accent-pink);
+      background: rgba(255, 42, 133, 0.1);
+      color: var(--accent-pink);
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: var(--accent-green);
+      color: #0b132b;
+      font-weight: bold;
+      padding: 12px 24px;
+      border-radius: 999px;
+      box-shadow: 0 6px 20px rgba(0, 230, 118, 0.4);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 1000;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>⚔️ クエスト評価ダンジョン ⚔️</h1>
+      <p>〜 仲間の班の発表を評価し、パワーを注ぎ込もう！ 〜</p>
+    </header>
+
+    <div class="nav-tabs">
+      <button class="nav-btn active" data-tab="form-tab">📝 班別相互評価フォーム</button>
+      <button class="nav-btn" data-tab="leaderboard-tab">🏆 ギルド・リーダーボード</button>
+      <button class="nav-btn" data-tab="settings-tab">⚙️ 教師用設定</button>
+    </div>
+
+    <div id="form-tab" class="tab-content active">
+      <div class="card">
+        <h2 class="section-title">🛡️ パワー注入（班別評価入力）</h2>
+
+        <div class="select-box-wrapper">
+          <div class="select-grid">
+            <div class="field-group">
+              <label class="field-label">👤 あなた（評価者：班 → 名前）：</label>
+              <div class="two-step-row">
+                <select id="evaluator-group" aria-label="評価者の班">
+                  <option value="">-- 班 --</option>
+                </select>
+                <select id="evaluator-name" aria-label="評価者の名前" disabled>
+                  <option value="">-- 先に班を選択 --</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="target-group">🎯 評価する相手（1班〜8班）：</label>
+              <select id="target-group">
+                <option value="">-- 評価する班を選択してください --</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="target-banner" id="target-banner">
+          <div class="target-group-name" id="banner-group-name">🎯 評価対象：1班</div>
+          <div class="target-members" id="banner-members">👥 メンバー：13番 猪狩 小夏 / 24番 石黒 果乃 / 39番 加藤 瑞規 / 5番 髙橋 翔太朗 / 12番 四谷 和輝 / 18番 渡邉 智生</div>
+          <div class="target-theme" id="banner-theme">📌 発表テーマ・タイトル：1班のクエスト発表</div>
+        </div>
+
+        <div class="criterion-card" data-criterion="c1">
+          <div class="criterion-header">
+            <div class="criterion-title">① 学生が本当に困っている（★1〜5）</div>
+            <div class="criterion-score-text" id="c1-score-text">★★★☆☆ (3点)</div>
+          </div>
+          <div class="stars-row">
+            <div class="star-buttons" id="c1-stars"></div>
+            <div class="criterion-desc" id="c1-desc">まずまず共感できる課題</div>
+          </div>
+        </div>
+
+        <div class="criterion-card" data-criterion="c2">
+          <div class="criterion-header">
+            <div class="criterion-title">② 自分たちで始められる（★1〜5）</div>
+            <div class="criterion-score-text" id="c2-score-text">★★★☆☆ (3点)</div>
+          </div>
+          <div class="stars-row">
+            <div class="star-buttons" id="c2-stars"></div>
+            <div class="criterion-desc" id="c2-desc">工夫すれば始められそう</div>
+          </div>
+        </div>
+
+        <div class="criterion-card" data-criterion="c3">
+          <div class="criterion-header">
+            <div class="criterion-title">③ ワクワクする（★1〜5）</div>
+            <div class="criterion-score-text" id="c3-score-text">★★★☆☆ (3点)</div>
+          </div>
+          <div class="stars-row">
+            <div class="star-buttons" id="c3-stars"></div>
+            <div class="criterion-desc" id="c3-desc">普通（面白さや期待感がある）</div>
+          </div>
+        </div>
+
+        <div class="total-box">
+          <div class="total-label">④ ★の合計得点（①＋②＋③ / 15点満点）</div>
+          <div class="total-value"><span class="star-icon">★</span> <span id="total-score">9</span> / 15点</div>
+        </div>
+
+        <div class="comment-group">
+          <label for="comment-input">💬 一言コメント（良いところ・もう一歩なところ、等）：</label>
+          <textarea id="comment-input" placeholder="例：【良いところ】困りごとが具体的でワクワクした！【もう一歩】最初にやる一歩をもう少し絞るとさらに動きやすそう！"></textarea>
+        </div>
+
+        <button class="submit-btn" id="submit-btn">⚡ パワーを注入する！（班別評価送信） ⚡</button>
+      </div>
+    </div>
+
+    <div id="leaderboard-tab" class="tab-content">
+      <div class="card">
+        <h2 class="section-title">🏆 ギルド・リーダーボード（1班〜8班 獲得パワー集計）</h2>
+        <div class="leaderboard-toolbar">
+          <div class="leaderboard-status" id="leaderboard-status">スプレッドシートと連携中...</div>
+          <button class="btn-secondary" id="refresh-lb-btn" type="button">🔄 最新データを更新</button>
+        </div>
+        <div class="leaderboard-list" id="leaderboard-list"></div>
+      </div>
+    </div>
+
+    <div id="settings-tab" class="tab-content">
+      <div class="card">
+        <h2 class="section-title">⚙️ 教師用設定（各班の発表テーマ編集・データ管理）</h2>
+        <div id="settings-groups-container"></div>
+        <div class="action-row">
+          <button class="btn-secondary" id="save-themes-btn" type="button">💾 発表テーマを保存する</button>
+          <button class="btn-secondary" id="export-csv-btn" type="button">📥 評価結果をCSVダウンロード</button>
+          <button class="btn-danger" id="reset-data-btn" type="button">🗑️ 評価データをリセット</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">パワーを注入しました！</div>
+
+  <script>
+    // =========================================================
+    // ★ ここに Google Apps Script のウェブアプリ URL を貼り付けてください ★
+    // 例: "https://script.google.com/macros/s/AKfycb.../exec"
+    // =========================================================
+    const GAS_WEB_APP_URL = "https://script.google.com/macros/s/AKfycbyHDeXrwaP2cP5kzshHlzaARNM0iH64oCps3K8TDjw7DPef8BYNEN7Q2HfSof3iG8LbZg/exec";
+
+    const GROUPS_DATA = [
+      {
+        id: "1班",
+        defaultTheme: "1班のクエスト発表",
+        members: [
+          { no: 13, name: "猪狩 小夏" },
+          { no: 24, name: "石黒 果乃" },
+          { no: 39, name: "加藤 瑞規" },
+          { no: 5, name: "髙橋 翔太朗" },
+          { no: 12, name: "四谷 和輝" },
+          { no: 18, name: "渡邉 智生" }
+        ]
+      },
+      {
+        id: "2班",
+        defaultTheme: "2班のクエスト発表",
+        members: [
+          { no: 14, name: "木幡 果夢" },
+          { no: 20, name: "西東 紅咲" },
+          { no: 35, name: "南雲 結" },
+          { no: 11, name: "髙橋 星南" },
+          { no: 33, name: "本庄 連武" },
+          { no: 43, name: "安田 響" }
+        ]
+      },
+      {
+        id: "3班",
+        defaultTheme: "3班のクエスト発表",
+        members: [
+          { no: 2, name: "小池 麻涼" },
+          { no: 8, name: "小山 柚瑞歩" },
+          { no: 29, name: "井上 真里" },
+          { no: 22, name: "坂本 一真" },
+          { no: 28, name: "冨山 璃空" },
+          { no: 41, name: "大島 史竜" }
+        ]
+      },
+      {
+        id: "4班",
+        defaultTheme: "4班のクエスト発表",
+        members: [
+          { no: 3, name: "三ケ島 遥香" },
+          { no: 9, name: "森口 由菜" },
+          { no: 16, name: "斉藤 裕貴" },
+          { no: 23, name: "高橋 凜空" },
+          { no: 36, name: "磯部 史人" }
+        ]
+      },
+      {
+        id: "5班",
+        defaultTheme: "5班のクエスト発表",
+        members: [
+          { no: 1, name: "荒井 未来" },
+          { no: 25, name: "佐藤 沙耶" },
+          { no: 17, name: "高橋 真輝" },
+          { no: 31, name: "荒田 航太郎" },
+          { no: 38, name: "三品 蒼唯" }
+        ]
+      },
+      {
+        id: "6班",
+        defaultTheme: "6班のクエスト発表",
+        members: [
+          { no: 7, name: "秋山 優衣" },
+          { no: 19, name: "池 来実" },
+          { no: 6, name: "山寺 倫太郎" },
+          { no: 37, name: "須佐 翔太" },
+          { no: 42, name: "高島 煌希" }
+        ]
+      },
+      {
+        id: "7班",
+        defaultTheme: "7班のクエスト発表",
+        members: [
+          { no: 15, name: "ﾊﾞﾄﾘｼｱ ﾀﾞﾆｱ" },
+          { no: 40, name: "福島 花埜" },
+          { no: 10, name: "北島 圭吾" },
+          { no: 26, name: "穴澤 勇斗" },
+          { no: 32, name: "佐藤 遼弥" }
+        ]
+      },
+      {
+        id: "8班",
+        defaultTheme: "8班のクエスト発表",
+        members: [
+          { no: 30, name: "関 仁子" },
+          { no: 34, name: "加藤 なつみ" },
+          { no: 4, name: "加藤 柊羽" },
+          { no: 21, name: "我妻 琉士郎" },
+          { no: 27, name: "佐々木 大輔" }
+        ]
+      }
+    ];
+
+    const CRITERIA_LABELS = {
+      c1: {
+        1: "まだピンとこない",
+        2: "一部の人だけの悩みかも",
+        3: "まずまず共感できる課題",
+        4: "多くの学生が困っていると実感できる",
+        5: "切実で今すぐ解決したい課題！"
+      },
+      c2: {
+        1: "実行のハードルが高そう",
+        2: "大人の助けがないと難しそう",
+        3: "工夫すれば始められそう",
+        4: "具体的な最初の一歩が見えている",
+        5: "明日からでもすぐ行動に移せる！"
+      },
+      c3: {
+        1: "あまりイメージが湧かない",
+        2: "少し面白そう",
+        3: "普通（面白さや期待感がある）",
+        4: "アイデアがユニークで応援したくなる",
+        5: "最高にワクワクする！一緒にやりたい！"
+      }
+    };
+
+    const STORAGE_KEY_THEMES = "quest_dungeon_group_themes_v2";
+
+    function safeJsonParse(raw, fallback) {
+      try {
+        const parsed = JSON.parse(raw);
+        return parsed ?? fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function isUrlConfigured() {
+      return Boolean(GAS_WEB_APP_URL) &&
+        GAS_WEB_APP_URL.startsWith("https://script.google.com/") &&
+        !GAS_WEB_APP_URL.includes("YOUR_DEPLOYMENT_ID");
+    }
+
+    let scores = { c1: 3, c2: 3, c3: 3 };
+    let evaluations = [];
+    let customThemes = safeJsonParse(localStorage.getItem(STORAGE_KEY_THEMES), {});
+    if (!customThemes || typeof customThemes !== "object") customThemes = {};
+
+    function getTheme(groupId) {
+      const grp = GROUPS_DATA.find(g => g.id === groupId);
+      const saved = customThemes[groupId];
+      if (typeof saved === "string" && saved.trim() !== "") {
+        return saved.trim();
+      }
+      return grp ? grp.defaultTheme : "";
+    }
+
+    function formatMembers(members) {
+      return members.map(m => `${m.no}番 ${m.name}`).join(" / ");
+    }
+
+    function populateEvaluatorNames(selectedGroupId) {
+      const evalNameSelect = document.getElementById("evaluator-name");
+      evalNameSelect.innerHTML = "";
+
+      if (!selectedGroupId) {
+        evalNameSelect.disabled = true;
+        const defaultOpt = document.createElement("option");
+        defaultOpt.value = "";
+        defaultOpt.textContent = "-- 先に班を選択 --";
+        evalNameSelect.appendChild(defaultOpt);
+        return;
+      }
+
+      const groupObj = GROUPS_DATA.find(g => g.id === selectedGroupId);
+      if (!groupObj) {
+        evalNameSelect.disabled = true;
+        return;
+      }
+
+      evalNameSelect.disabled = false;
+      const promptOpt = document.createElement("option");
+      promptOpt.value = "";
+      promptOpt.textContent = `-- ${selectedGroupId}のメンバーを選択 --`;
+      evalNameSelect.appendChild(promptOpt);
+
+      groupObj.members.forEach(member => {
+        const opt = document.createElement("option");
+        opt.value = `${member.no}番 ${member.name}`;
+        opt.textContent = `${member.no}番 ${member.name}`;
+        evalNameSelect.appendChild(opt);
+      });
+    }
+
+    function initDropdowns() {
+      const evalGroupSelect = document.getElementById("evaluator-group");
+      const targetGroupSelect = document.getElementById("target-group");
+
+      evalGroupSelect.disabled = false;
+      targetGroupSelect.disabled = false;
+
+      evalGroupSelect.innerHTML = '<option value="">-- 班 --</option>';
+      targetGroupSelect.innerHTML = '<option value="">-- 評価する班を選択してください --</option>';
+
+      GROUPS_DATA.forEach(group => {
+        const opt1 = document.createElement("option");
+        opt1.value = group.id;
+        opt1.textContent = group.id;
+        evalGroupSelect.appendChild(opt1);
+
+        const opt2 = document.createElement("option");
+        opt2.value = group.id;
+        opt2.textContent = `${group.id}（${group.members.map(m => m.name).join("・")}）`;
+        targetGroupSelect.appendChild(opt2);
+      });
+
+      populateEvaluatorNames("");
+      targetGroupSelect.value = "1班";
+      updateTargetBanner();
+
+      evalGroupSelect.addEventListener("change", () => {
+        populateEvaluatorNames(evalGroupSelect.value);
+      });
+
+      targetGroupSelect.addEventListener("change", updateTargetBanner);
+    }
+
+    function updateTargetBanner() {
+      const targetId = document.getElementById("target-group").value;
+      const bannerGroup = document.getElementById("banner-group-name");
+      const bannerMembers = document.getElementById("banner-members");
+      const bannerTheme = document.getElementById("banner-theme");
+
+      if (!targetId) {
+        bannerGroup.textContent = "🎯 評価対象：未選択";
+        bannerMembers.textContent = "👥 メンバー：評価する班を選択してください";
+        bannerTheme.textContent = "📌 発表テーマ・タイトル：---";
+        return;
+      }
+
+      const groupObj = GROUPS_DATA.find(g => g.id === targetId);
+      if (!groupObj) return;
+
+      bannerGroup.textContent = `🎯 評価対象：${groupObj.id}`;
+      bannerMembers.textContent = `👥 メンバー：${formatMembers(groupObj.members)}`;
+      bannerTheme.textContent = `📌 発表テーマ・タイトル：${getTheme(groupObj.id)}`;
+    }
+
+    function initStars() {
+      ["c1", "c2", "c3"].forEach(cid => {
+        const container = document.getElementById(`${cid}-stars`);
+        container.innerHTML = "";
+        for (let i = 1; i <= 5; i++) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "star-btn" + (i <= scores[cid] ? " active" : "");
+          btn.textContent = "★";
+          btn.dataset.value = i;
+          btn.addEventListener("click", () => {
+            scores[cid] = i;
+            renderStars(cid);
+            updateTotal();
+          });
+          container.appendChild(btn);
+        }
+        renderStars(cid);
+      });
+      updateTotal();
+    }
+
+    function renderStars(cid) {
+      const val = scores[cid];
+      const buttons = document.querySelectorAll(`#${cid}-stars .star-btn`);
+      buttons.forEach(btn => {
+        const bVal = Number(btn.dataset.value);
+        btn.classList.toggle("active", bVal <= val);
+      });
+      const filled = "★".repeat(val);
+      const empty = "☆".repeat(5 - val);
+      document.getElementById(`${cid}-score-text`).textContent = `${filled}${empty} (${val}点)`;
+      document.getElementById(`${cid}-desc`).textContent = CRITERIA_LABELS[cid][val];
+    }
+
+    function updateTotal() {
+      const total = scores.c1 + scores.c2 + scores.c3;
+      document.getElementById("total-score").textContent = total;
+    }
+
+    async function fetchEvaluationsFromSheet() {
+      const statusEl = document.getElementById("leaderboard-status");
+
+      if (!isUrlConfigured()) {
+        statusEl.textContent = "⚠️ GASのウェブアプリURLが未設定です（コード内の GAS_WEB_APP_URL を書き換えてください）";
+        renderLeaderboardList();
+        return;
+      }
+
+      statusEl.textContent = "⏳ スプレッドシートから最新データを読み込み中...";
+      try {
+        const res = await fetch(GAS_WEB_APP_URL, { method: "GET" });
+        const json = await res.json();
+        if (!json.ok || !Array.isArray(json.evaluations)) {
+          throw new Error(json.error || "データの形式が正しくありません");
+        }
+        evaluations = json.evaluations;
+        statusEl.textContent = `✅ スプレッドシート同期済み（全 ${evaluations.length} 件 / ${new Date().toLocaleTimeString("ja-JP")} 更新）`;
+      } catch (err) {
+        console.error(err);
+        statusEl.textContent = "⚠️ データの読み込みに失敗しました（URLやGASの公開設定を確認してください）";
+      }
+      renderLeaderboardList();
+    }
+
+    document.getElementById("submit-btn").addEventListener("click", async () => {
+      const evaluatorGroup = document.getElementById("evaluator-group").value;
+      const evaluatorName = document.getElementById("evaluator-name").value;
+      const targetGroup = document.getElementById("target-group").value;
+      const comment = document.getElementById("comment-input").value.trim();
+
+      if (!evaluatorGroup) {
+        alert("あなたの「班」を選択してください！");
+        return;
+      }
+      if (!evaluatorName) {
+        alert("あなたの「名前」を選択してください！");
+        return;
+      }
+      if (!targetGroup) {
+        alert("「評価する相手（班）」を選択してください！");
+        return;
+      }
+      if (evaluatorGroup === targetGroup) {
+        const ok = confirm(`自分の所属する「${evaluatorGroup}」を評価しようとしています。このまま送信しますか？`);
+        if (!ok) return;
+      }
+      if (!isUrlConfigured()) {
+        alert("先にコード内の GAS_WEB_APP_URL を自分のウェブアプリURLに書き換えてください！");
+        return;
+      }
+
+      const submitBtn = document.getElementById("submit-btn");
+      submitBtn.disabled = true;
+      submitBtn.textContent = "⏳ パワー送信中...";
+
+      const record = {
+        id: Date.now(),
+        timestamp: new Date().toLocaleString("ja-JP"),
+        evaluatorGroup,
+        evaluatorName,
+        targetGroup,
+        c1: scores.c1,
+        c2: scores.c2,
+        c3: scores.c3,
+        total: scores.c1 + scores.c2 + scores.c3,
+        comment
+      };
+
+      try {
+        const res = await fetch(GAS_WEB_APP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(record)
+        });
+        const json = await res.json();
+        if (!json.ok) {
+          throw new Error(json.error || "スプレッドシートへの書き込みに失敗しました");
+        }
+
+        document.getElementById("comment-input").value = "";
+        scores = { c1: 3, c2: 3, c3: 3 };
+        initStars();
+
+        showToast(`⚡ ${targetGroup} に ${record.total}パワー を注入しました！`);
+      } catch (err) {
+        console.error(err);
+        alert("送信中にエラーが発生しました。GASのURLや公開設定（「全員」）を確認してください。\n" + err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "⚡ パワーを注入する！（班別評価送信） ⚡";
+      }
+    });
+
+    function renderLeaderboardList() {
+      const listEl = document.getElementById("leaderboard-list");
+      listEl.innerHTML = "";
+
+      const summary = GROUPS_DATA.map(group => {
+        const groupEvals = evaluations.filter(e => e.targetGroup === group.id);
+        const totalPower = groupEvals.reduce((sum, e) => sum + Number(e.total || 0), 0);
+        const count = groupEvals.length;
+        const avg = count > 0 ? (totalPower / count).toFixed(1) : "0.0";
+        return {
+          ...group,
+          theme: getTheme(group.id),
+          totalPower,
+          count,
+          avg,
+          evals: groupEvals
+        };
+      });
+
+      summary.sort((a, b) => b.totalPower - a.totalPower || parseFloat(b.avg) - parseFloat(a.avg));
+      const maxPower = Math.max(...summary.map(s => s.totalPower), 15);
+
+      summary.forEach((item, index) => {
+        const rank = index + 1;
+        const card = document.createElement("div");
+        card.className = "lb-card" + (rank <= 3 && item.totalPower > 0 ? ` rank-${rank}` : "");
+
+        const medal = rank === 1 ? "👑 1位" : rank === 2 ? "🥈 2位" : rank === 3 ? "🥉 3位" : `${rank}位`;
+        const pct = Math.min(100, Math.round((item.totalPower / maxPower) * 100));
+
+        const commentsWithText = item.evals.filter(e => e.comment && String(e.comment).trim() !== "");
+        const commentsHtml = commentsWithText.length > 0
+          ? `<div class="lb-comments">${commentsWithText
+              .map(e => `<div class="lb-comment-item">💬 <strong>[${escapeHtml(e.evaluatorGroup)} ${escapeHtml(e.evaluatorName)}]</strong>：${escapeHtml(e.comment)}（★${escapeHtml(e.total)}）</div>`)
+              .join("")}</div>`
+          : `<div class="lb-comments" style="color: var(--text-muted);">まだコメントはありません</div>`;
+
+        card.innerHTML = `
+          <div class="lb-top">
+            <div class="lb-rank-title">${medal}：${item.id}</div>
+            <div class="lb-stats">⚡ 合計 ${item.totalPower} pt（評価 ${item.count}件 / 平均 ★${item.avg}）</div>
+          </div>
+          <div class="lb-members">👥 ${formatMembers(item.members)}</div>
+          <div class="lb-theme">📌 ${escapeHtml(item.theme)}</div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" style="width: ${pct}%;"></div>
+          </div>
+          ${commentsHtml}
+        `;
+        listEl.appendChild(card);
+      });
+    }
+
+    function renderSettings() {
+      const container = document.getElementById("settings-groups-container");
+      container.innerHTML = "";
+
+      GROUPS_DATA.forEach(group => {
+        const box = document.createElement("div");
+        box.className = "settings-group-card";
+        box.innerHTML = `
+          <div class="settings-group-header">
+            <span>${group.id}（${group.members.length}名）</span>
+          </div>
+          <div class="settings-members-list">${formatMembers(group.members)}</div>
+          <input type="text" data-group-theme="${group.id}" value="${escapeHtml(getTheme(group.id))}" placeholder="${group.id}の発表タイトルを入力" />
+        `;
+        container.appendChild(box);
+      });
+    }
+
+    document.getElementById("save-themes-btn").addEventListener("click", () => {
+      const inputs = document.querySelectorAll("input[data-group-theme]");
+      inputs.forEach(inp => {
+        const gid = inp.dataset.groupTheme;
+        customThemes[gid] = inp.value.trim();
+      });
+      localStorage.setItem(STORAGE_KEY_THEMES, JSON.stringify(customThemes));
+      updateTargetBanner();
+      renderLeaderboardList();
+      showToast("💾 発表テーマを保存しました！");
+    });
+
+    document.getElementById("export-csv-btn").addEventListener("click", async () => {
+      if (isUrlConfigured() && evaluations.length === 0) {
+        await fetchEvaluationsFromSheet();
+      }
+      if (evaluations.length === 0) {
+        alert("出力する評価データがまだありません。");
+        return;
+      }
+      const headers = ["送信日時", "評価者班", "評価者名", "評価対象班", "①困りごと", "②始められる", "③ワクワク", "合計点", "コメント"];
+      const rows = evaluations.map(e => [
+        e.timestamp,
+        e.evaluatorGroup,
+        e.evaluatorName,
+        e.targetGroup,
+        e.c1,
+        e.c2,
+        e.c3,
+        e.total,
+        `"${String(e.comment || "").replace(/"/g, '""')}"`
+      ]);
+      const csv = "\uFEFF" + [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "quest_dungeon_group_evaluations.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById("reset-data-btn").addEventListener("click", async () => {
+      if (!confirm("Googleスプレッドシート上のすべての評価データを削除してリセットしますか？この操作は取り消せません。")) {
+        return;
+      }
+      if (!isUrlConfigured()) {
+        alert("先にコード内の GAS_WEB_APP_URL を自分のウェブアプリURLに書き換えてください！");
+        return;
+      }
+
+      const resetBtn = document.getElementById("reset-data-btn");
+      resetBtn.disabled = true;
+      resetBtn.textContent = "⏳ リセット中...";
+
+      try {
+        const res = await fetch(GAS_WEB_APP_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "reset" })
+        });
+        const json = await res.json();
+        if (!json.ok) {
+          throw new Error(json.error || "リセットに失敗しました");
+        }
+
+        evaluations = [];
+        renderLeaderboardList();
+        document.getElementById("leaderboard-status").textContent =
+          `✅ スプレッドシート同期済み（全 0 件 / ${new Date().toLocaleTimeString("ja-JP")} リセット済み）`;
+        showToast("🗑️ 評価データをリセットしました");
+      } catch (err) {
+        console.error(err);
+        alert("リセット中にエラーが発生しました。GASのコードと再デプロイを確認してください。\n" + err.message);
+      } finally {
+        resetBtn.disabled = false;
+        resetBtn.textContent = "🗑️ 評価データをリセット";
+      }
+    });
+
+    document.getElementById("refresh-lb-btn").addEventListener("click", () => {
+      fetchEvaluationsFromSheet();
+    });
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        document.querySelectorAll(".tab-content").forEach(c => c.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.tab).classList.add("active");
+
+        if (btn.dataset.tab === "leaderboard-tab") {
+          fetchEvaluationsFromSheet();
+        }
+        if (btn.dataset.tab === "settings-tab") {
+          renderSettings();
+        }
+      });
+    });
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    initDropdowns();
+    initStars();
+    renderLeaderboardList();
+    renderSettings();
+    fetchEvaluationsFromSheet();
+  </script>
+</body>
+</html>
