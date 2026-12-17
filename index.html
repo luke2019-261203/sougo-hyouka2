@@ -1,5 +1,4 @@
 <!DOCTYPE html>
-
 <html lang="ja">
 <head>
 <meta charset="UTF-8" />
@@ -450,93 +449,19 @@ border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
 border-bottom: none;
 }
 
-.sort-tabs {
-display: flex;
-gap: 8px;
-flex-wrap: wrap;
-margin-bottom: 16px;
-}
-
-.sort-btn {
-flex: 1;
-min-width: 120px;
-padding: 10px 10px;
-background: var(--panel-bg);
-color: var(--text-main);
-border: 2px solid var(--panel-border);
-border-radius: 8px;
-font-size: 0.88rem;
-font-weight: bold;
-cursor: pointer;
-transition: all 0.2s ease;
-}
-
-.sort-btn:hover {
-border-color: var(--accent-cyan);
-}
-
-.sort-btn.active {
-background: var(--accent-cyan);
-color: #111;
-border-color: var(--accent-cyan);
-box-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
-}
-
-.crit-bars {
-display: flex;
-flex-direction: column;
-gap: 6px;
-margin-bottom: 10px;
-}
-
-.crit-row {
-display: grid;
-grid-template-columns: 150px 1fr 120px;
-gap: 8px;
-align-items: center;
-font-size: 0.82rem;
-color: var(--text-muted);
-padding: 2px 4px;
-border-radius: 6px;
-}
-
-.crit-row.focus {
-background: rgba(0, 240, 255, 0.10);
-color: var(--text-main);
-font-weight: bold;
-}
-
-.crit-bar-bg {
-height: 10px;
-background: #232842;
-border-radius: 5px;
-overflow: hidden;
-}
-
-.crit-bar-fill {
-height: 100%;
-background: linear-gradient(90deg, var(--accent-pink), var(--accent-gold));
-transition: width 0.4s ease;
-}
-
-.crit-row.focus .crit-bar-fill {
-background: linear-gradient(90deg, var(--accent-cyan), var(--accent-gold));
-}
-
-.crit-val {
-text-align: right;
-white-space: nowrap;
-}
-
-@media (max-width: 640px) {
-.crit-row {
-grid-template-columns: 1fr;
-gap: 2px;
-}
-.crit-val {
-text-align: left;
-}
-}
+.sort-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.sort-btn { flex: 1; min-width: 120px; padding: 10px; background: var(--panel-bg); color: var(--text-main); border: 2px solid var(--panel-border); border-radius: 8px; font-size: 0.88rem; font-weight: bold; cursor: pointer; transition: all 0.2s ease; }
+.sort-btn:hover { border-color: var(--accent-cyan); }
+.sort-btn.active { background: var(--accent-cyan); color: #111; border-color: var(--accent-cyan); box-shadow: 0 0 12px rgba(0, 240, 255, 0.4); }
+.rank-note { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 12px; }
+.crit-bars { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+.crit-row { display: grid; grid-template-columns: 150px 1fr 170px; gap: 8px; align-items: center; font-size: 0.82rem; color: var(--text-muted); padding: 2px 4px; border-radius: 6px; }
+.crit-row.focus { background: rgba(0, 240, 255, 0.10); color: var(--text-main); font-weight: bold; }
+.crit-bar-bg { height: 10px; background: #232842; border-radius: 5px; overflow: hidden; }
+.crit-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent-pink), var(--accent-gold)); transition: width 0.4s ease; }
+.crit-row.focus .crit-bar-fill { background: linear-gradient(90deg, var(--accent-cyan), var(--accent-gold)); }
+.crit-val { text-align: right; white-space: nowrap; }
+@media (max-width: 640px) { .crit-row { grid-template-columns: 1fr; gap: 2px; } .crit-val { text-align: left; } }
 
 .settings-group-card {
 background: #141726;
@@ -705,7 +630,7 @@ opacity: 1;
 
 <div id="leaderboard-tab" class="tab-content">
 <div class="card">
-<h2 class="section-title">🏆 ギルド・リーダーボード（1班〜8班 獲得パワー集計・項目別ランキング対応）</h2>
+<h2 class="section-title">🏆 ギルド・リーダーボード（1班〜8班 獲得パワー集計）</h2>
 <div class="leaderboard-toolbar">
 <div class="leaderboard-status" id="leaderboard-status">スプレッドシートと連携中...</div>
 <button class="btn-secondary" id="refresh-lb-btn" type="button">🔄 最新データを更新</button>
@@ -716,6 +641,7 @@ opacity: 1;
 <button type="button" class="sort-btn" data-sort="c2">② 自分たちで始められる</button>
 <button type="button" class="sort-btn" data-sort="c3">③ ワクワクする</button>
 </div>
+<div class="rank-note" id="rank-note"></div>
 <div class="leaderboard-list" id="leaderboard-list"></div>
 </div>
 </div>
@@ -884,6 +810,8 @@ c2: "② 自分たちで始められる",
 c3: "③ ワクワクする"
 };
 let currentSort = "total";
+// true: 自班による自班への評価を集計から除く（含めたいときは false）
+const EXCLUDE_SELF_EVAL = true;
 
 let scores = { c1: 3, c2: 3, c3: 3 };
 let evaluations = [];
@@ -1129,51 +1057,54 @@ const listEl = document.getElementById("leaderboard-list");
 listEl.innerHTML = "";
 
 const summary = GROUPS_DATA.map(group => {
-const groupEvals = evaluations.filter(e => e.targetGroup === group.id);
-const totalPower = groupEvals.reduce((sum, e) => sum + Number(e.total || 0), 0);
+const groupEvals = evaluations.filter(e =>
+e.targetGroup === group.id &&
+!(EXCLUDE_SELF_EVAL && e.evaluatorGroup === group.id)
+);
 const count = groupEvals.length;
-const avg = count > 0 ? (totalPower / count).toFixed(1) : "0.0";
-const crit = {};
-["c1", "c2", "c3"].forEach(k => {
-const sum = groupEvals.reduce((acc, e) => acc + Number(e[k] || 0), 0);
-crit[k] = { sum, avg: count > 0 ? sum / count : 0 };
-});
-return {
-...group,
-theme: getTheme(group.id),
-totalPower,
-count,
-avg,
-crit,
-evals: groupEvals
+const sumOf = k => groupEvals.reduce((acc, e) => acc + (Number(e[k]) || 0), 0);
+const c1 = sumOf("c1"), c2 = sumOf("c2"), c3 = sumOf("c3");
+const crit = {
+c1: { sum: c1, avg: count > 0 ? c1 / count : 0 },
+c2: { sum: c2, avg: count > 0 ? c2 / count : 0 },
+c3: { sum: c3, avg: count > 0 ? c3 / count : 0 }
 };
+const totalPower = c1 + c2 + c3;
+const totalAvg = count > 0 ? totalPower / count : 0;
+return { ...group, theme: getTheme(group.id), totalPower, count, totalAvg, crit, evals: groupEvals };
 });
 
+// 順位は「1件あたりの平均点」で決める（評価件数の違いで有利・不利にならないように）
 const sortKey = currentSort;
-const scoreOf = item => sortKey === "total" ? item.totalPower : item.crit[sortKey].sum;
-const avgOf = item => sortKey === "total" ? parseFloat(item.avg) : item.crit[sortKey].avg;
-summary.sort((a, b) => scoreOf(b) - scoreOf(a) || avgOf(b) - avgOf(a) || b.totalPower - a.totalPower);
+const avgOf = item => sortKey === "total" ? item.totalAvg : item.crit[sortKey].avg;
+const EPS = 1e-9;
+summary.sort((a, b) => {
+const d = avgOf(b) - avgOf(a);
+if (Math.abs(d) > EPS) return d;
+return b.count - a.count;
+});
 
-// 同点は同順位にする
-let prevScore = null, prevRank = 0;
+// 同じ平均点は同順位にする
+let prevAvg = null, prevRank = 0;
 summary.forEach((item, idx) => {
-const sc = scoreOf(item);
-if (sc !== prevScore) { prevRank = idx + 1; prevScore = sc; }
+const v = avgOf(item);
+if (prevAvg === null || Math.abs(v - prevAvg) > EPS) { prevRank = idx + 1; prevAvg = v; }
 item.rank = prevRank;
 });
 
-const maxPower = sortKey === "total"
-? Math.max(...summary.map(s => s.totalPower), 15)
-: Math.max(...summary.map(s => s.crit[sortKey].sum), 5);
+const maxAvg = sortKey === "total" ? 15 : 5;
+document.getElementById("rank-note").textContent =
+`順位は「${SORT_LABELS[sortKey]}」の1件あたりの平均点（${maxAvg}点満点）の高い順です。評価件数が少ない班は、平均点が高くても参考値です。` +
+(EXCLUDE_SELF_EVAL ? "（自班による自班への評価は集計に含めていません）" : "");
 
 summary.forEach((item, index) => {
 const rank = item.rank;
-const hasData = scoreOf(item) > 0;
+const hasData = item.count > 0;
 const card = document.createElement("div");
 card.className = "lb-card" + (rank <= 3 && hasData ? ` rank-${rank}` : "");
 
-const medal = !hasData ? `${rank}位` : rank === 1 ? "👑 1位" : rank === 2 ? "🥈 2位" : rank === 3 ? "🥉 3位" : `${rank}位`;
-const pct = Math.min(100, Math.round((scoreOf(item) / maxPower) * 100));
+const medal = !hasData ? "—（未評価）" : rank === 1 ? "👑 1位" : rank === 2 ? "🥈 2位" : rank === 3 ? "🥉 3位" : `${rank}位`;
+const pct = Math.min(100, Math.round((avgOf(item) / maxAvg) * 100));
 
 const critHtml = ["c1", "c2", "c3"].map(k => {
 const c = item.crit[k];
@@ -1182,7 +1113,7 @@ const focus = sortKey === k ? " focus" : "";
 return `<div class="crit-row${focus}">
 <div>${SORT_LABELS[k]}</div>
 <div class="crit-bar-bg"><div class="crit-bar-fill" style="width: ${w}%;"></div></div>
-<div class="crit-val">合計 ${c.sum} pt / 平均 ★${c.avg.toFixed(1)}</div>
+<div class="crit-val">平均 ★${c.avg.toFixed(2)}（合計 ${c.sum}）</div>
 </div>`;
 }).join("");
 
@@ -1197,8 +1128,8 @@ card.innerHTML = `
 <div class="lb-top">
 <div class="lb-rank-title">${medal}：${item.id}</div>
 <div class="lb-stats">${sortKey === "total"
-? `⚡ 合計 ${item.totalPower} pt（評価 ${item.count}件 / 平均 ★${item.avg}）`
-: `⚡ ${SORT_LABELS[sortKey]}：${item.crit[sortKey].sum} pt（評価 ${item.count}件 / 平均 ★${item.crit[sortKey].avg.toFixed(1)}）`}</div>
+? `⚡ 平均 ${item.totalAvg.toFixed(2)} / 15点（合計 ${item.totalPower} pt・評価 ${item.count}件）`
+: `⚡ ${SORT_LABELS[sortKey]}：平均 ★${item.crit[sortKey].avg.toFixed(2)} / 5点（合計 ${item.crit[sortKey].sum} pt・評価 ${item.count}件）`}</div>
 </div>
 <div class="lb-members">👥 ${formatMembers(item.members)}</div>
 <div class="lb-theme">📌 ${escapeHtml(item.theme)}</div>
